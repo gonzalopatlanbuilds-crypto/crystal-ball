@@ -1,106 +1,99 @@
-# PACKET - Week 14 - Validator (Pricing)
+# PACKET - Week 15 - Validator (Distribution)
 
 Gonzalo Patlan - Venture: Validator - packvalidator.online
-Declaration (BLUEPRINT_14_team_8.pdf, Condition #2): "Build Validator's pricing view with direct, relayed and paid evidence states." Honors Conditions 1, 2, 3, 4 and the Shadow Clause (5).
+Role this week: OPERATOR. Honors the Shadow Clause via the claims register with publish gate (see §5 of the Brain Bending Brief and CLAIMS_REGISTER.md).
 
-> All suppliers, SKUs and uploaded files remain invented and labeled. Pricing evidence (amounts, who said them) is real, from my own Week 13/14 user sessions, and is labeled by its evidence state - not presented as a completed sale.
+> All packaging photos, chat threads and supplier names in the 3 distribution pieces are invented and labeled "DATOS DE EJEMPLO." The pricing and audience evidence they reference ($3,500/$4,000/$4,500, 45 employees, 4+ suppliers) is real, from Week 13-15 sessions, and stays labeled by evidence state - never averaged or upgraded by a payment, a client wanting exposure, or a partnership.
 
 ## 1. Problem in my words
 
-My venture had a price-shaped hole: no public /pricing page, no 10:1 memo, and - this is the real problem this week - three different price numbers from the same user ($3,500 unanchored, $4,000 his stated ceiling, $4,500 relayed from his company's actual decision-maker), with zero real payments. If I publish one of those numbers as if it were "the price, validated," I'd be doing exactly what the shadow clause of this week's chapter warns against: letting evidence quietly upgrade itself. The fix is a pricing view that keeps each number labeled by how strong it actually is.
+Validator had content and a price, but no distribution and no next step for a stranger. I was also one step from a positioning mistake: treating "~45 employees, 4+ suppliers, has a logistics function" - traits of ONE company - as if it were a validated audience. This week's real problem is testing whether that behavior (reconciling multi-supplier evidence across WhatsApp and Excel) is recognizable to anyone outside that one company, without a team to produce content and without a public page for a stranger to land on besides a Google-login wall built for existing users.
 
 ## 2. Exact user
 
-Same as prior weeks, refined by this week's evidence: the Pro tier targets a mid-size producer (~45 employees, 4+ packaging suppliers) - the only segment with real pricing evidence so far. The micro-SME (1-3 people, my original Charter description, e.g. Concept G) is kept as a lower, unproven tier, not discarded.
+Not a demographic segment. The exact user for this week's test: a stranger who reconciles evidence from 2+ suppliers across spreadsheets and messages today, with or without the Circular Economy Law - recognized by behavior, not by company size.
 
 ## 3. Success definition
 
-Before the module closes, all of this works at packvalidator.online:
+Before the module closes, all of this is true:
 
-1. `/pricing` is live with 3 tiers (Starter, Pro, Enterprise) and 2 customer segments, each tier showing its real evidence state (unproven / direct+relayed evidence / no evidence - hypothesis).
-2. A revenue simulator: inputs (number of direct leads, conversion rate lead→relayed, conversion rate relayed→paid, price per tier) produce monthly/annual revenue, with every assumption labeled and editable.
-3. `/about` carries the 10:1 memo: what the user does today (manual reconciliation, no platform), its true cost (time + risk), my price, and the three evidence-state numbers side by side, never averaged or picked as one.
-4. The founder-price discount ($3,500/mo for 12 months) is shown next to, never instead of, the list price ($4,500/mo), so the public price is never anchored to one person's number.
+1. 6 content concepts exist across 3 recurring series (Rastro de evidencia, Autodiagnóstico, Transparencia legal), 2 concepts each.
+2. 3 finished assets exist across 2+ formats: P1 (image carousel, 3 frames), P2 (PDF), L2 (PDF).
+3. `/interes` is live: a public, no-login capture page that logs a real row per submission, insert-only via RLS (no read/update/delete from the client).
+4. P1 and P2 (or L2) are ready to send to 2 real strangers through a real channel, each linking to `/interes?pieza=...`. **Honest status: this had not happened by the Week 15 deadline** - see DECISIONS.md. The pieces and the capture flow are built; the actual send is still pending.
+5. Every public claim used in the 3 pieces has a row in CLAIMS_REGISTER.md with a label, source, date and expiry; no "Suposición"-labeled claim is published.
 
-## 4. Mockups (2 screens)
+## 4. Scope cut (not building this week)
 
-**`/pricing`** (`assets/w14-mockup-pricing.png`): 3 tiers, Pro highlighted as the only one with real evidence.
+- No paid promotion, no automation framework, no "team of agents" - one person, several separate chats, human approval before publishing (see §process below).
+- P3 and L3 stay as sketches/headlines only (they depend on third-party permission I don't have yet: user #3's authorization, or an advisor receiving L3).
+- No redesign of /pricing, /about or /simulador - this sprint only adds /interes and the 3 content pieces.
+- No claim about time saved or legal compliance anywhere in the 3 pieces - neither has published evidence yet (see CLAIMS_REGISTER.md, discarded as "Suposición").
 
-![Pricing](../assets/w14-mockup-pricing.png){ width=40% }
+## 5. Mockups
 
-**`/about`, 10:1 memo** (`assets/w14-mockup-about.png`): the three evidence states plus the $0-paid line, shown honestly.
+**3-frame carousel, P1** (`assets/p1_frame1.png`, `p1_frame2.png`, `p1_frame3.png`): today's WhatsApp mess → with Validator, origin + date.
 
-![About](../assets/w14-mockup-about.png){ width=40% }
+![P1 frame 3](../assets/p1_frame3.png){ width=40% }
 
-## 5. Flow
+**`/interes` capture form** (`assets/w15-mockup-interes.png`): the public next-step the 2 pieces link to.
+
+![Interes mockup](../assets/w15-mockup-interes.png){ width=30% }
+
+## 6. Flow
 
 ### Flowchart
 
 ```mermaid
 flowchart TD
-  A["Founder asks a lead for a quote reaction"] --> B["Lead gives a number, unanchored"]
-  B --> C["System logs the evidence state: direct, relayed, or paid"]
-  C --> D["Simulator projects revenue per state, assumptions visible"]
-  C --> E["Pricing page shows tier with its evidence label"]
-  D --> E
+  A["Stranger sees P1 or P2 in a channel"] --> B["Clicks link to /interes?pieza=..."]
+  B --> C["Fills contact + optional open answer, no login"]
+  C --> D["Insert into interes_distribucion (RLS: insert-only)"]
+  D --> E["Gonzalo reads result later via service role, never via client"]
+  E --> F["DECISIONS.md: expected vs actual, kept or changed"]
 ```
+
+![Flowchart](../assets/w15-flowchart.png){ width=70% }
 
 ### Swimlane
 
 ```mermaid
 flowchart LR
-  subgraph Founder_Gonzalo
-    F1["Asks a quote request"]
-  end
-  subgraph Lead
-    L1["Gives a number, unanchored"]
+  subgraph Stranger
+    S1["Sees a piece in a channel"]
+    S2["Fills /interes"]
   end
   subgraph System
-    S1["Logs evidence state: direct / relayed / paid"]
+    Y1["Validates input"]
+    Y2["Inserts row, RLS insert-only"]
   end
-  subgraph Simulator_pricing
-    P1["Projects revenue from each state"]
-    P2["Shows in /pricing with its label"]
+  subgraph Gonzalo_OPERATOR
+    G1["Reads results, service role"]
+    G2["Writes honest result in DECISIONS.md"]
   end
-  F1 --> L1 --> S1
-  S1 --> P1 --> P2
-  S1 --> P2
+  S1 --> S2 --> Y1 --> Y2 --> G1 --> G2
 ```
 
-(Image version for the PDF: `assets/w14-swimlane.png`. Shadow clause: payment buys access or service, never a better evidence label - the source stays visible at every step.)
+![Swimlane](../assets/w15-swimlane.png){ width=70% }
 
-## 6. Benchmark (global to local)
+(Shadow clause in this flow: nothing a stranger submits can be edited or deleted from the client, and no claim in a piece can be upgraded by anyone paying or asking nicely - see CLAIMS_REGISTER.md.)
 
-- **Best existing solution on Earth for this is:** Vanta and Drata, SOC 2 compliance platforms - both quote-only, with no public list price, observed ranges from ~US$6,500-12,000/year (small teams) to US$80,000-100,000+/year with multiple frameworks (sources: Vendr, SOC2 Auditors, ERPResearch, 2026).
-- **Mine differs or localizes by:** publishing a real list price instead of quote-only, because my buyer isn't losing sales for non-compliance like a SOC 2 customer is - they're avoiding a fine that may never arrive, so hiding the price behind a sales call would only add friction to an already weak willingness to pay.
+### Creative process (who does each role, since I have no team)
 
-## 7. Long view (3 years)
+| Role | Who / which chat | Input | Output | Quality check |
+|---|---|---|---|---|
+| Research | AI with web search, in the claude.ai conversation I opened each source myself from | Question about law status / benchmarks | Findings with sources | I open every cited source before using it |
+| Writing | AI, same conversation | Approved findings + brand voice rules | Draft copy for each piece | Checked against the 3 voice rules |
+| Visual production | Me, with real screenshots/labeled mockups (not AI image generation - it fails on Spanish text and fakes real packaging) | Draft copy | HTML → PNG/PDF pieces | Visual check against brand palette/layout before sending |
+| Evidence/claim check | Claims register, not a chat | Every factual claim in a draft | A labeled row, or a rejection | A claim without a row doesn't publish; "Suposición" never publishes |
+| Style review | A fresh chat that only sees the draft + the voice rules, not the building conversation | Finished draft | Style notes | Independent of the building context |
+| Approval | Me | Reviewed draft | Go/no-go to send | Final human gate before anything reaches a stranger |
 
-If this pricing view holds, Validator's three evidence states become the backbone of how the whole venture reports progress - not "X customers," but "X direct signals, Y relayed, Z actually paid" - so neither I nor an investor can mistake enthusiasm for revenue. In three years, either the mid-size-SME segment converts real payments at this price, or the evidence says so honestly and the price moves.
+## 7. Benchmark (global to local)
 
-## 8. Scope cut (what I am NOT building)
+- **Best existing solution on Earth for this is:** ComplyDog (GDPR compliance for SaaS startups) - its first customers came from directly contacting users of an unstable competitor, not from mass content; its free tool got ~90k monthly views but converted poorly.
+- **Mine differs or localizes by:** I have no software competitor with a findable user list - my competitor is Excel - so instead of out-SEO-ing anyone, the 3 pieces test recognition directly with 2 strangers through a channel, and the capture flow (`/interes`) replaces ComplyDog's free-tool funnel with a one-field, no-login form sized for someone who has never used software for this.
 
-- No real payment processing this week - "paid" evidence state exists in the schema and UI but is simulated/labeled, pending a real pilot charge.
-- No enterprise-tier features - Enterprise stays a "request a quote" hypothesis, not a built offering.
-- No automatic price changes based on the simulator - the founder reviews and decides, per Condition 2.
-- Any claim of compliance, recycling, or environmental recovery - unchanged shadow clause from Weeks 12-13.
+## 8. Long view (3 years)
 
-## 9. Architecture and stack
-
-| Layer | Choice | Why |
-|---|---|---|
-| App | Next.js on Vercel, existing w12-validator project | Iteration, same venture |
-| Pricing data | `pricing_evidence` table: amount, state (direct/relayed/paid), source, date - append-only | Condition 2: log each signal separately, never overwrite |
-| Simulator | Client-side calculator, assumptions as editable inputs, saved scenarios per Stack Floor | "Working calculator logic with saved scenarios" |
-| /pricing, /about | Public pages, no login required | A price without a public page is a secret, not a price |
-| Tests | `npm run test:logica`, `npm run test:schema` | Same pattern as previous weeks |
-
-## 10. Test plan
-
-**Mechanical pass:**
-1. Add a new evidence entry (direct/relayed/paid) - confirm it appears on the correct tier with its label, never silently upgraded to "paid" without a real transaction flag.
-2. Run the simulator with the founder's conversion assumptions - confirm monthly/annual output matches manual arithmetic.
-3. Save a scenario, reload the page - confirm it persists.
-4. Confirm `/pricing` and `/about` load without a session (public pages).
-
-**Persona test (Layer 1):** both personas (Gonzalo/Concept G, Renata/synthetic) walk `/pricing` and `/about` from screenshots, checking whether the evidence-state labels read as honest disclosure or as confusing jargon to a first-time visitor.
+If this distribution test holds - a stranger recognizes the provider-evidence moment without needing the law to exist - Validator's growth engine becomes probes, not campaigns: every piece of content exists to test one belief about the audience, logged the same way pricing evidence is logged (by state, never averaged), so three years from now the venture can show exactly which claims about its audience were earned and which are still "first case," not "first audience."
