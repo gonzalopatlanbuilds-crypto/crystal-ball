@@ -10,7 +10,9 @@ import { NextResponse, type NextRequest } from "next/server";
 // exige sesión. /pricing, /about y /simulador solo leen pricing_evidence (datos del
 // venture). Son públicas (semana 14): un precio sin página pública es un
 // secreto, no un precio (PACKET §9).
-const RUTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/auth/signout", "/pricing", "/about", "/simulador"];
+// /interes (semana 15) es pública: el destino de las piezas de distribución.
+// Solo escribe (insert-only), nunca muestra datos.
+const RUTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/auth/signout", "/pricing", "/about", "/simulador", "/interes"];
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });

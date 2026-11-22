@@ -13,6 +13,7 @@ import { RESULTADO_COMPARACION } from "../lib/modelo-ia.ts";
 import { eventoDeCarga } from "../lib/eventos.ts";
 import { chipDeNivel, ETIQUETA_ESTADO_PRECIO, formatoMxn, NIVELES, normalizarFilas, pagosReales, SEGMENTOS, textoChipEvidencia, tonoEstado, type FilaPrecio } from "../lib/precios.ts";
 import { enlacesNav, ENLACES_PUBLICOS } from "../lib/nav.ts";
+import { CONTACTO_MAX, largo, MENSAJE_GRACIAS, MENSAJE_REGISTRO, NOMBRE_MAX, normalizarContacto, piezaDeQuery, RESPUESTA_MAX, validarInteres } from "../lib/interes.ts";
 import { aTexto, borrarEscenario, calcular, CLAVE_ESCENARIOS, conteo, textoPagados, ESCENARIOS_MAX, ETIQUETA_ANUAL, guardarEscenario, leerCampos, leerEscenarios, MENSAJE_SIN_ALMACEN, recordarUltimo, SUPUESTOS_EJEMPLO, supuestosValidos, ultimoEscenario, type CamposTexto, type Supuestos } from "../lib/simulador.ts";
 import { ahorroMensual, costoTiempoMes, cumpleRegla20, ESTIMACION_FUNDADOR, HOY as HOY_MEMO, precioMaximo, razonValorPrecio, REGLA_20, TOPE_PRECIO_SOBRE_AHORRO, validarEstimacion } from "../lib/memo.ts";
 import type { FilaEvidencia } from "../lib/csv.ts";
@@ -619,6 +620,42 @@ check("evento: número inválido (negativo, NaN, decimal) no se registra", [-1, 
   check("nav: sin sesión no hay enlace a /validador", !sin.some((e) => e.href.startsWith("/validador")));
   check("nav: con sesión → los mismos 3 + «Mi evidencia» (/validador) al final", con.length === 4 && con.slice(0, 3).map((e) => e.href).join() === "/pricing,/about,/simulador" && con[3].href === "/validador" && con[3].etiqueta === "Mi evidencia", con);
   check("nav: enlacesNav no modifica la lista pública", ENLACES_PUBLICOS.length === 3 && enlacesNav(true) !== enlacesNav(true));
+}
+
+// ---------- Semana 15: /interes (validación antes de llegar a Supabase) ----------
+{
+  const base = { pieza: "p1", nombre: "", contacto: "5512345678", respuesta: "" };
+  for (const p of ["p1", "p2", "l2"]) check(`interes: ?pieza=${p} → ${p}`, piezaDeQuery(p) === p);
+  check("interes: ?pieza en mayúsculas o con espacios → normalizada", piezaDeQuery(" P2 ") === "p2");
+  check("interes: sin pieza, vacía, repetida o desconocida → «otra»", [undefined, null, "", "p9", "otra", "<script>", ["p1", "p2"]].every((v) => piezaDeQuery(v) === "otra"));
+  let v = validarInteres(base);
+  check("interes: WhatsApp de 10 dígitos válido → fila con pieza p1, opcionales en null", v.ok && v.fila.contacto === "5512345678" && v.fila.pieza === "p1" && v.fila.nombre === null && v.fila.respuesta_abierta === null, v);
+  v = validarInteres({ ...base, contacto: "+52 (55) 1234-5678" });
+  check("interes: WhatsApp escrito con +, espacios, paréntesis y guiones → se guardan solo los 12 dígitos", v.ok && v.fila.contacto === "525512345678", v);
+  v = validarInteres({ ...base, contacto: "  mari@correo.mx " });
+  check("interes: correo válido (recortado)", v.ok && v.fila.contacto === "mari@correo.mx", v);
+  for (const [nombre, contacto] of [["vacío", ""], ["solo espacios", "   "], ["null", null], ["9 dígitos", "551234567"], ["14 dígitos", "55123456789012"], ["letras", "hola"], ["correo sin dominio", "mari@correo"], ["correo con espacio", "ma ri@correo.mx"], ["número con letras", "55 1234 abcd"], ["121 caracteres", "a".repeat(110) + "@correo.com"]] as const) {
+    v = validarInteres({ ...base, contacto });
+    check(`interes: contacto ${nombre} → error en contacto, nada que insertar`, !v.ok && !!v.errores.contacto, v);
+  }
+  check("interes: contacto vacío → pide WhatsApp o correo", !v.ok && /WhatsApp|correo/.test((validarInteres({ ...base, contacto: "" }) as { errores: { contacto: string } }).errores.contacto));
+  v = validarInteres({ ...base, contacto: "a".repeat(109) + "@correo.com" });
+  check("interes: contacto de 120 caracteres → válido", v.ok, v);
+  v = validarInteres({ ...base, respuesta: "r".repeat(600) });
+  check("interes: respuesta de 600 caracteres → rechazada antes de Supabase", !v.ok && /500/.test(v.errores.respuesta ?? "") && /600/.test(v.errores.respuesta ?? ""), v);
+  v = validarInteres({ ...base, respuesta: "r".repeat(501) });
+  check("interes: respuesta de 501 → rechazada", !v.ok && !!v.errores.respuesta);
+  v = validarInteres({ ...base, respuesta: "r".repeat(500), nombre: "n".repeat(80) });
+  check("interes: respuesta 500 + nombre 80 → válidos", v.ok, v);
+  v = validarInteres({ ...base, nombre: "n".repeat(81) });
+  check("interes: nombre de 81 → rechazado", !v.ok && !!v.errores.nombre);
+  v = validarInteres({ ...base, respuesta: "ñ".repeat(500) });
+  check("interes: 500 «ñ» cuentan como 500 caracteres (como char_length)", v.ok && largo("😀".repeat(3)) === 3, v);
+  v = validarInteres({ ...base, contacto: "", respuesta: "r".repeat(600), nombre: "n".repeat(81) });
+  check("interes: varios errores a la vez → se reportan los 3", !v.ok && !!v.errores.contacto && !!v.errores.respuesta && !!v.errores.nombre, v);
+  check("interes: los límites coinciden con la base (80/120/500)", NOMBRE_MAX === 80 && CONTACTO_MAX === 120 && RESPUESTA_MAX === 500);
+  check("interes: textos exactos del prompt", MENSAJE_GRACIAS === "Gracias — nada se pierde. Lo siguiente lo verás por WhatsApp o correo." && MENSAJE_REGISTRO === "Tu respuesta queda registrada con fecha. No se vende ni se comparte.");
+  check("interes: normalizarContacto distingue whatsapp/correo", normalizarContacto("5512345678")?.tipo === "whatsapp" && normalizarContacto("a@b.co")?.tipo === "correo" && normalizarContacto("") === null);
 }
 
 console.log(`\n${ok} pass, ${fail} fail`);

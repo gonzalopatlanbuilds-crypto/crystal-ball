@@ -84,6 +84,24 @@ for (const [ruta, html] of [["/", htmlHome], ["/pricing", htmlPricing], ["/about
   check(`${ruta} muestra la navegación compartida (inicio, Precios, El caso 10:1, Simulador; sin «Mi evidencia» sin sesión)`, n.ok, n.detalle);
 }
 
+// Semana 15: /interes, pública, destino de P1/P2/L2.
+const valorPieza = (html) => html.match(/<input[^>]*type="hidden"[^>]*name="pieza"[^>]*value="([^"]*)"/)?.[1] ?? html.match(/<input[^>]*name="pieza"[^>]*type="hidden"[^>]*value="([^"]*)"/)?.[1] ?? null;
+const interes = await pedir("/interes");
+const htmlInteres = await interes.text();
+const tInteres = texto(htmlInteres);
+check("/interes (pública) responde 200 sin sesión, sin redirigir a /login", interes.status === 200, `(${interes.status} → ${interes.headers.get("location") ?? ""})`);
+check("/interes muestra el formulario (contacto + respuesta abierta + Enviar)", /WhatsApp o correo/.test(tInteres) && /¿Cómo concilias esto hoy\?/.test(tInteres) && /Enviar/.test(tInteres));
+check("/interes dice que la respuesta queda registrada y no se vende", /Tu respuesta queda registrada con fecha\. No se vende ni se comparte\./.test(tInteres));
+check("/interes NO muestra el banner de datos simulados (el formulario es real)", !/Datos simulados/.test(tInteres));
+check("/interes no filtra llaves secretas", !FUGA.test(htmlInteres));
+check("/interes sin ?pieza → campo oculto «otra»", valorPieza(htmlInteres) === "otra", valorPieza(htmlInteres));
+for (const p of ["p1", "p2", "l2"]) {
+  const v = valorPieza(await (await pedir(`/interes?pieza=${p}`)).text());
+  check(`/interes?pieza=${p} → campo oculto «${p}»`, v === p, v);
+}
+const vRara = valorPieza(await (await pedir(`/interes?pieza=%3Cscript%3E`)).text());
+check("/interes?pieza=<script> → campo oculto «otra»", vRara === "otra", vRara);
+
 for (const ruta of ["/validador", "/onboarding"]) {
   const res = await pedir(ruta);
   const destino = res.headers.get("location") ?? "";
