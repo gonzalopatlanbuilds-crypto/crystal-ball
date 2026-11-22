@@ -712,6 +712,61 @@ check("tras pricing_evidence, anon sigue sin EXECUTE en ninguna función", r.len
 r = (await db.query(`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`)).rows;
 check("tras pricing_evidence, RLS sigue encendido en todas las tablas", r.length === 0, r);
 
+// ---------- Semana 15: interes_distribucion (insert-only desde el cliente) ----------
+{
+  const filasInteres = async () => (await db.query(`select pieza, contacto, nombre, respuesta_abierta, canal, created_at from interes_distribucion order by created_at, contacto`)).rows;
+  let r = await as("anon", `insert into interes_distribucion (pieza, contacto, nombre, respuesta_abierta) values ('p1', '5512345678', 'Mari', 'En Excel, cada quien el suyo')`);
+  check("interes: anon inserta un envío válido (WhatsApp)", !r.error, r);
+  r = await as("anon", `insert into interes_distribucion (pieza, contacto) values ('l2', 'mari@correo.mx')`);
+  check("interes: anon inserta un envío válido (correo, sin campos opcionales)", !r.error, r);
+  r = await as("A", `insert into interes_distribucion (pieza, contacto) values ('p2', '525512345678')`);
+  check("interes: una cuenta con sesión (authenticated) también puede enviar", !r.error, r);
+  const f = await filasInteres();
+  check("interes: 3 filas, canal por defecto «desconocido», fecha puesta por la base", f.length === 3 && f.every((x) => x.canal === "desconocido" && x.created_at instanceof Date), f);
+  for (const who of ["anon", "A"]) {
+    for (const [nombre, sql] of [
+      ["lee", `select * from interes_distribucion`],
+      ["cuenta filas", `select count(*) from interes_distribucion`],
+      ["inserta y pide la fila de vuelta (returning)", `insert into interes_distribucion (pieza, contacto) values ('p1', '5512345678') returning id`],
+      ["edita", `update interes_distribucion set pieza = 'p2'`],
+      ["borra", `delete from interes_distribucion`],
+      ["vacía la tabla", `truncate interes_distribucion`],
+      ["pone su propia fecha", `insert into interes_distribucion (pieza, contacto, created_at) values ('p1', '5512345678', '2026-01-01')`],
+      ["pone su propio canal", `insert into interes_distribucion (pieza, contacto, canal) values ('p1', '5512345678', 'linkedin')`],
+      ["pone su propio id", `insert into interes_distribucion (id, pieza, contacto) values (gen_random_uuid(), 'p1', '5512345678')`],
+    ]) {
+      r = await as(who, sql);
+      check(`interes: ${who === "anon" ? "anon" : "sesión"} ${nombre} → negado`, negado(r), r);
+    }
+  }
+  check("interes: los intentos negados no dejaron filas (siguen 3)", (await filasInteres()).length === 3);
+  for (const [nombre, sql, re] of [
+    ["pieza fuera de p1/p2/l2/otra", `insert into interes_distribucion (pieza, contacto) values ('p9', '5512345678')`, /interes_distribucion_pieza_check/],
+    ["sin pieza", `insert into interes_distribucion (contacto) values ('5512345678')`, /null value in column "pieza"/],
+    ["sin contacto", `insert into interes_distribucion (pieza) values ('p1')`, /null value in column "contacto"/],
+    ["contacto vacío", `insert into interes_distribucion (pieza, contacto) values ('p1', '')`, /interes_contacto_check/],
+    ["contacto que no es WhatsApp ni correo", `insert into interes_distribucion (pieza, contacto) values ('p1', 'hola')`, /interes_contacto_check/],
+    ["WhatsApp de 9 dígitos", `insert into interes_distribucion (pieza, contacto) values ('p1', '551234567')`, /interes_contacto_check/],
+    ["WhatsApp de 14 dígitos", `insert into interes_distribucion (pieza, contacto) values ('p1', '55123456789012')`, /interes_contacto_check/],
+    ["WhatsApp sin normalizar (+52 con espacios)", `insert into interes_distribucion (pieza, contacto) values ('p1', '+52 55 1234 5678')`, /interes_contacto_check/],
+    ["correo sin dominio", `insert into interes_distribucion (pieza, contacto) values ('p1', 'mari@correo')`, /interes_contacto_check/],
+    ["contacto de 121 caracteres", `insert into interes_distribucion (pieza, contacto) values ('p1', '${"a".repeat(110)}@correo.com')`, /interes_contacto_check/],
+    ["nombre de 81 caracteres", `insert into interes_distribucion (pieza, contacto, nombre) values ('p1', '5512345678', '${"n".repeat(81)}')`, /interes_nombre_check/],
+    ["respuesta de 501 caracteres", `insert into interes_distribucion (pieza, contacto, respuesta_abierta) values ('p1', '5512345678', '${"r".repeat(501)}')`, /interes_respuesta_check/],
+    ["respuesta de 600 caracteres", `insert into interes_distribucion (pieza, contacto, respuesta_abierta) values ('p1', '5512345678', '${"r".repeat(600)}')`, /interes_respuesta_check/],
+  ]) {
+    r = await as("anon", sql);
+    check(`interes: ${nombre} → rechazado por la base`, re.test(r.error ?? ""), r);
+  }
+  r = await as("anon", `insert into interes_distribucion (pieza, contacto, nombre, respuesta_abierta) values ('otra', '${"a".repeat(109)}@correo.com', '${"n".repeat(80)}', '${"r".repeat(500)}')`);
+  check("interes: justo en los límites (contacto 120, nombre 80, respuesta 500) → aceptado", !r.error, r);
+  check("interes: quien funda (service role) sí lee las 4 filas", (await filasInteres()).length === 4);
+  r = await ejecutablesPorAnon();
+  check("tras interes_distribucion, anon sigue sin EXECUTE en ninguna función", r.length === 0, r);
+  r = (await db.query(`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`)).rows;
+  check("tras interes_distribucion, RLS sigue encendido en todas las tablas", r.length === 0, r);
+}
+
 // ---------- Rutas por HTTP (opcional) ----------
 const BASE = process.env.BASE_URL?.replace(/\/$/, "");
 if (BASE) {

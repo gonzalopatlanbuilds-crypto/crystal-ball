@@ -991,3 +991,65 @@ drop trigger if exists pricing_evidence_sin_truncate on public.pricing_evidence;
 create trigger pricing_evidence_sin_truncate
   before truncate on public.pricing_evidence
   for each statement execute function public.pricing_evidence_inmutable();
+
+-- ============================================================
+-- Semana 15: interes_distribucion (captura pública de /interes).
+-- Un desconocido que vio P1, P2 o L2 deja su contacto sin crear cuenta.
+-- Insert-only desde el cliente: ni anon ni una cuenta con sesión pueden
+-- leer, editar ni borrar. Los resultados se leen solo desde el SQL Editor
+-- (service role). Mismo espíritu append-only que pricing_evidence, pero
+-- sin triggers: quien funda sí puede borrar desde el SQL Editor (p. ej. la
+-- fila de la prueba mecánica, o un contacto que pida que lo borren).
+-- Las restricciones de largo y formato también viven aquí: la anon key es
+-- pública, así que la validación del formulario se puede saltar con un
+-- POST directo a la API.
+-- ============================================================
+
+create table if not exists public.interes_distribucion (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  pieza text not null check (pieza in ('p1','p2','l2','otra')),
+  contacto text not null,
+  nombre text,
+  respuesta_abierta text,
+  canal text not null default 'desconocido'
+);
+
+-- WhatsApp: 10-13 dígitos (ya normalizado, sin espacios ni +). Correo:
+-- algo@algo.algo, sin espacios. Mismos límites que lib/interes.ts.
+alter table public.interes_distribucion drop constraint if exists interes_contacto_check;
+alter table public.interes_distribucion add constraint interes_contacto_check check (
+  char_length(contacto) <= 120 and (
+    contacto ~ '^[0-9]{10,13}$'
+    or contacto ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+  )
+);
+alter table public.interes_distribucion drop constraint if exists interes_nombre_check;
+alter table public.interes_distribucion add constraint interes_nombre_check check (
+  nombre is null or char_length(nombre) <= 80
+);
+alter table public.interes_distribucion drop constraint if exists interes_respuesta_check;
+alter table public.interes_distribucion add constraint interes_respuesta_check check (
+  respuesta_abierta is null or char_length(respuesta_abierta) <= 500
+);
+alter table public.interes_distribucion drop constraint if exists interes_canal_check;
+alter table public.interes_distribucion add constraint interes_canal_check check (
+  char_length(canal) <= 40
+);
+
+alter table public.interes_distribucion enable row level security;
+
+-- anon Y authenticated: si alguien con sesión de Validator abre /interes,
+-- el cliente de Supabase manda su JWT y el rol es authenticated, no anon.
+-- Con la política solo "to anon" ese envío fallaría.
+drop policy if exists "insert_publico" on public.interes_distribucion;
+create policy "insert_publico" on public.interes_distribucion
+  for insert to anon, authenticated with check (true);
+
+-- Sin select, update ni delete (ni truncate, references, trigger) desde el
+-- cliente. El insert se da solo sobre las columnas del formulario: id,
+-- created_at y canal los pone la base, así nadie puede fechar un envío
+-- en el pasado con un POST directo.
+revoke all on public.interes_distribucion from anon, authenticated;
+grant insert (pieza, contacto, nombre, respuesta_abierta)
+  on public.interes_distribucion to anon, authenticated;
