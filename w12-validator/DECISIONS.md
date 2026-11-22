@@ -1649,3 +1649,18 @@ nunca una mejor etiqueta):
   versión suave del mismo problema que la cláusula de sombra busca
   prevenir. No es evidencia que se infla sola: es un precio que infla en
   silencio su propia permanencia.
+
+## Week 15 - Distribution
+
+**Decisions:**
+- Archived `docs/PACKET.md` (Week 14, pricing) as `docs/PACKET_W14.md`; this week's packet replaces it as `docs/PACKET.md`.
+- Added `/interes`: a public, no-login capture page. Chose insert-only RLS (`revoke select, update, delete on interes_distribucion from anon, authenticated`) over the Google-login wall used by `/validador`, because a stranger reacting to a cold piece should not have to create an account to leave a contact.
+- Organized the 6 distribution concepts into 3 recurring series (Rastro de evidencia / Autodiagnóstico / Transparencia legal) instead of the original 2 trigger buckets (proveedor/ley), so each series contributes exactly one finished asset this week (P1, P2, L2) and one held-back sketch (P3, L3, L1 respectively).
+- Added `docs/CLAIMS_REGISTER.md`: every claim used in P1/P2/L2 has a row with label, source, date and expiry. Two claims were discarded as "Suposición" and do not appear in any piece: "ahorra tiempo de conciliación" (no published cost estimate) and "cumple la ley" (SME obligations still undated).
+- P3 ("lo probamos con una empresa") and L3 (asesor outreach) stay as sketches only - P3 needs explicit authorization from user #3 that I have not asked for yet; L3 needs an advisor contact I don't have.
+
+**Honest result - distribution test: not executed this week.** P1, P2, L2 and `/interes` were built and ready, but I ran out of time before the deadline to actually send any piece to a real stranger. No response was invented to fill this gap - per the week's own rule ("una respuesta de cero también es evidencia válida"), the honest result is: zero attempts made, not zero responses received. This is a real, open gap, not a disguised success.
+
+**Tomorrow's first move:** send P1 and P2 to 2 real strangers through [channel to be chosen - WhatsApp warm intro or LinkedIn cold, same as prior weeks' user sessions], each linking to `/interes?pieza=p1` / `?pieza=p2`, and log the honest result (including zero response) here before the next deadline.
+
+**Known/deferred:** `/interes` has no admin view yet - reading submissions requires the Supabase service role directly, which is intentional (RLS insert-only) but means I need to check results manually this week, not through a dashboard.
