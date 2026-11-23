@@ -1664,3 +1664,30 @@ nunca una mejor etiqueta):
 **Tomorrow's first move:** send P1 and P2 to 2 real strangers through [channel to be chosen - WhatsApp warm intro or LinkedIn cold, same as prior weeks' user sessions], each linking to `/interes?pieza=p1` / `?pieza=p2`, and log the honest result (including zero response) here before the next deadline.
 
 **Known/deferred:** `/interes` has no admin view yet - reading submissions requires the Supabase service role directly, which is intentional (RLS insert-only) but means I need to check results manually this week, not through a dashboard.
+
+### Week 15 - `/interes` build and mechanical test (2026-11-22)
+
+**Commits:** `9c69507` packet + claims register (W14 packet archived byte-identical; the 8 W15 assets copied from Downloads/Imagenes/Noviembre 2026, where they actually were) → `5bc59b9` decisions → `38fe1e1` SQL (Gonzalo ran it in the SQL Editor before the push) → `aa90b95` `/interes`. Pushed together as one deploy.
+
+**Decisions not in the implementation prompt:**
+1. Insert policy is `to anon, authenticated`, not only `anon`: a visitor with a Validator session sends their JWT and would be rejected. Confirmed in prod - the test submission came from a browser with a session and was accepted.
+2. `revoke all` + `grant insert (pieza, contacto, nombre, respuesta_abierta)` instead of only `revoke select, update, delete`: that left `truncate`, and let a direct POST set its own `created_at` (backdating) or `canal`. `id`, `created_at` and `canal` are always set by the database.
+3. Length and format limits (80/120/500, WhatsApp 10-13 digits or email) are also check constraints in the database: the anon key is public, so the form's validation can be skipped with a direct POST.
+4. No append-only triggers (unlike `pricing_evidence`): the client can never edit or delete, but the founder can delete from the SQL Editor - needed to remove the test row, or a contact who asks to be deleted.
+5. WhatsApp accepts `+52 (55) 1234-5678` and stores only the digits.
+6. Missing, repeated or unknown `?pieza` → stored as `otra`, never attributed to a piece that may not have brought it. (The repeated case `?pieza=p1&pieza=p2` → `otra` was tested on the local server and in `test:logica`, not in production; in production: p1, p2, l2, no `pieza` and `<script>`.)
+7. No `maxLength` on fields: the browser would silently cut a 600-char answer to 500 and save it. A counter + error rejects it instead (test 3).
+8. `canal` stays `'desconocido'`: nothing in the prompt fills it. Add `?canal=` later if the send needs to tell WhatsApp from LinkedIn.
+
+**Mechanical test plan - against production (www.packvalidator.online, `aa90b95`):**
+1. Valid WhatsApp → ✅ one POST, thank-you message, no redirect to /login. Gonzalo confirmed in the SQL Editor: exactly 1 row, `pieza = p1`. He then deleted it (test row, not distribution evidence). Submitted only once, in production only - the local server writes to the same database, so testing locally too would have left 2 test rows.
+2. Empty contact → ✅ validation error, 0 requests to Supabase (counted by wrapping `fetch` in the page).
+3. 629-char open answer → ✅ "Máximo 500 caracteres (llevas 629)", 0 requests to Supabase.
+4. Anon key cannot read → ✅ checked with the public anon key over REST (not the SQL Editor): select, update, delete and insert-with-own-`created_at` → `42501 permission denied` (select also after the test row existed); count → HTTP 401 (status only - the `42501` body was not checked for count). Invalid direct POSTs (bad contact, 600-char answer, `pieza=p9`) → `23514` check constraint, no row.
+5. `?pieza=p1/p2/l2` → ✅ hidden field correct in all three; none or `<script>` → `otra`.
+
+Also: `verificar:deploy` 45/45 (10 new `/interes` checks), `test:schema` 312/312 with prod `BASE_URL`, `test:logica` 316/316. Mobile 375/320: no horizontal scroll (width-equivalent iframes, not a real phone).
+
+**Commit 5 ("fix: what the mechanical test finds"): no bug found in the app.** Nothing was invented to fill it; this docs commit replaces it.
+
+**Open - claims register C5:** its source says "alcance declarado en /about", but the phrase "conciliamos evidencia" is not on /about; the closest text is the shared notice "Validator no certifica cumplimiento ni reciclaje" on every page. Check the source before using C5 in a piece.
