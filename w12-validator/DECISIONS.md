@@ -1730,6 +1730,14 @@ No code or schema change this week touches auth, RLS or secrets, so this is a re
 
 `/about`'s 10:1 memo and the shared shadow-clause notice ("Validator no certifica cumplimiento ni reciclaje") on every screen were not touched this week - no claim on `/about` was affected by the hardening work, and the deck still matches need -> product -> users -> price -> next step from Week 14. Re-read, not re-built.
 
+### Deploy 3 (Week 16 hardening) - verified in production
+
+Pushed (`41b395e`..`1fb5175`, five commits) and deployed via Vercel. Re-ran the exact pre-hydration repro against `https://www.packvalidator.online/interes` through Claude in Chrome: clicked "Enviar" with no deliberate pause right after navigating, with an empty contact field. Result: the real inline error showed ("Escribe tu WhatsApp o tu correo para poder responderte."), the URL stayed clean (no `?nombre=&contacto=&respuesta=` query params), and no row was created - the pre-fix failure (silent native-`GET` reload, blank fields, no message) did not reproduce.
+
+**Honest limit on this specific rerun:** reading the page's interactive elements before clicking (`read_page`) takes a couple of seconds on its own, so this particular click landed slightly later than the very first click of the original repro (which happened immediately after `navigate`, with no intermediate tool call). It confirms the deploy is live and the guard works correctly under a fast real click; it is not as tight a race as the original repro that found the bug. `npm run verificar:deploy -- https://www.packvalidator.online` could not be run from this environment (its outbound network is restricted to package registries and GitHub, not arbitrary sites) - if Gonzalo wants that specific 45-check confirmation logged, he can run it from his own machine.
+
+**Still pending (unchanged from above):** delete the one `interes_distribucion` test row (`PRUEBA Hardening W16`, submitted during Check 1 - the empty-contact rerun above was rejected client-side and created no row) via the SQL Editor; the true signed-out, real-phone run of `/interes`.
+
 ### What's next
 
-Commit and deploy this sprint's two code changes (`FormularioInteres.tsx` mount guard, `FormularioCarga.tsx` tap target) together with the docs updates, then re-run `verificar:deploy` and the exact pre-hydration repro against production. First move after that: the two real `/interes` sends still pending since Week 15 - this week's MONEY brief makes that the actual bottleneck on the break-even, not anything infrastructure-side.
+The two real `/interes` sends still pending since Week 15 - this week's MONEY brief makes that the actual bottleneck on the break-even, not anything infrastructure-side.
