@@ -1691,3 +1691,45 @@ Also: `verificar:deploy` 45/45 (10 new `/interes` checks), `test:schema` 312/312
 **Commit 5 ("fix: what the mechanical test finds"): no bug found in the app.** Nothing was invented to fill it; this docs commit replaces it.
 
 **Open - claims register C5:** its source says "alcance declarado en /about", but the phrase "conciliamos evidencia" is not on /about; the closest text is the shared notice "Validator no certifica cumplimiento ni reciclaje" on every page. Check the source before using C5 in a piece.
+
+## Week 16 - Hardening (Make It Survive Contact)
+
+No Team Bending Blueprint exists yet this week (still pending), so this sprint runs on the Brain Bending brief (role: MONEY, see `BRIEF_GonzaloPatlan_Week16.pdf`) plus the existing venture history. No new features were built - per the Week 16 instructions, this sprint is three checks, a priority fix, and updated evidence, not new scope.
+
+### Check 1 - core task, real browser, production
+
+Tested the one real distribution mechanic this venture depends on (`/interes`, the capture page the Week 15 pieces link to), live on `https://www.packvalidator.online/interes`, through Claude in Chrome (a real Chrome, not the sandbox's restricted network).
+
+- Submitted one test entry (`?pieza=p1`, contact `prueba-hardening-w16@example.com`, name and open answer both prefixed `PRUEBA`/`DATOS DE PRUEBA`) → ✅ "Gracias - nada se pierde. Lo siguiente lo verás por WhatsApp o correo." No redirect to login.
+- **Honest limitation:** the Chrome session used was signed in as `gonzalo.patlan5@gmail.com` (Claude in Chrome runs in Gonzalo's real browser with his real sign-ins), not a true anonymous stranger - same caveat as Week 15's production mechanical test #1, which also ran signed-in. `/interes` accepts both (`to anon, authenticated`, Decision #1 of the `/interes` build), so this is a valid run of the accepted path, not the untested one. The window was also desktop-sized (1910x912) - `resize_window` reported success at 390x844 but the real viewport never changed, the same tool limitation noted since Week 12 ("cambiar el tamaño de la ventana no funciona en esta máquina"). **Biggest untested risk left standing:** a true signed-out, real-mobile-viewport run of `/interes`. Not fixed this week; flagged for Gonzalo to run from his own phone.
+- **Pending from Gonzalo:** delete this test row from `interes_distribucion` via the SQL Editor (same as the Week 15 test row) - Claude has no service-role access from this environment.
+
+### Check 2 - safe failure case, and the most consequential failure found (fixed)
+
+While exercising `/interes` as the safe-failure check, clicking "Enviar" immediately after the page's interactive elements became visible (before giving React time to finish hydrating) produced a **real, reproducible failure**: the native, unhydrated `<form onSubmit=...>` submitted itself with the browser's default `GET`, reloading `/interes` with every field empty as query params (`?pieza=p2&nombre=&contacto=&respuesta=`) and showing **no validation message and no confirmation** - a silent dead end for whoever taps fastest (exactly the slower-connection, cheaper-phone case this venture's audience is more likely to be in). Reproduced twice; waiting ~3s before clicking shows the correct inline error instead ("Escribe tu WhatsApp o tu correo para poder responderte."), confirming hydration timing as the cause, not a validation-logic bug (`lib/interes.ts`'s `validarInteres` and its 9 passing tests were never wrong).
+
+**Fix (`components/FormularioInteres.tsx`):** the submit button starts `disabled` and only enables once the component has mounted client-side (a `montado` state flipped in a `useEffect`, the documented exception to React's "avoid setState in an effect" rule, since there's no way to derive "has hydration finished" during render). A disabled submit button also suppresses the browser's *implicit* form submission on Enter in a text field (not only the click), per the HTML spec - so both submission paths are covered by one flag, not two.
+
+**Rerun after the fix:** rebuilt (`rm -rf .next && npm run build`, clean), `npm run lint` clean (the one `react-hooks/set-state-in-effect` warning is suppressed inline with a comment explaining why, not globally), `test:logica` 316/316, `test:schema` 303/303 (local, PGlite - no `BASE_URL` here, so the 8 HTTP checks stay skipped until the post-deploy verification below). Will re-verify the exact repro (click immediately after load) against production once this deploys, and log the result here.
+
+This same exercise doubles as this week's required test of the Week 15 creative process (see `docs/CLAIMS_REGISTER.md`, "Week 16 - prueba del proceso de compuerta"): fed the claims-register gate the exact "Fake" claim this week's own MONEY brief named ("operar Validator cuesta $0 por cliente, así que ese es el margen real") and confirmed it is rejected - no row, not published anywhere - while the real, sourced version of that same fact (C6: $0 today, ~$810 MXN/month fixed once commercial) got its own row with source and expiry. No false claim was published to run this test.
+
+### Check 3 - accessibility / realistic constraint (fixed)
+
+The "Ver hallazgos" link in `components/FormularioCarga.tsx` has been a known, unfixed gap since the Week 13 mobile measurement pass ("El enlace mide 20 px de alto (área táctil chica), anotado junto con el caso 3"). Measured again this week with Playwright device emulation (iPhone 13 viewport) against the project's own compiled Tailwind CSS (not a guess): **20px tall**, under both the WCAG 2.5.8 AA minimum (24x24 CSS px) and the common 44x44 mobile guidance.
+
+**Fix:** `className` changed from `"mt-1 block font-semibold text-[#0b5e52] underline"` to `"mt-1 -mb-2 block py-3 font-semibold text-[#0b5e52] underline underline-offset-2"` - adds a 12px top/bottom tap-target pad and pulls back 8px of the bottom margin so the extra space doesn't visibly push the next line down by much. **Remeasured against the rebuilt project's own CSS: 44px tall, 324px wide.** Screenshots and the measurement script are in `/tmp` (not committed - throwaway verification harness, not part of the app).
+
+**Known, deferred (unchanged from Week 13):** "scroll en móvil" (case 3) still not addressed; out of scope again this week, same as every week since it was first logged.
+
+### Security floor - re-checked, unchanged
+
+No code or schema change this week touches auth, RLS or secrets, so this is a re-confirmation, not new work: `ANTHROPIC_API_KEY` stays server-only (`lib/lector-ia.ts`, no `NEXT_PUBLIC_` prefix, confirmed again by inspection); every write in the schema still goes through a `security definer` RPC, never a raw client insert/update/delete; `interes_distribucion` keeps its insert-only grant (no select/update/delete for `anon` or `authenticated`); form input keeps server-side length/format checks mirrored as database check constraints (so the anon key can't bypass the form). `scripts/probar-anon.sh` and the two test suites still cover this; nothing here needed Gonzalo's real Supabase project, since both suites run local-only (PGlite) or against the public anon key.
+
+### Defense deck (/about) and shadow clause - unchanged, still current
+
+`/about`'s 10:1 memo and the shared shadow-clause notice ("Validator no certifica cumplimiento ni reciclaje") on every screen were not touched this week - no claim on `/about` was affected by the hardening work, and the deck still matches need -> product -> users -> price -> next step from Week 14. Re-read, not re-built.
+
+### What's next
+
+Commit and deploy this sprint's two code changes (`FormularioInteres.tsx` mount guard, `FormularioCarga.tsx` tap target) together with the docs updates, then re-run `verificar:deploy` and the exact pre-hydration repro against production. First move after that: the two real `/interes` sends still pending since Week 15 - this week's MONEY brief makes that the actual bottleneck on the break-even, not anything infrastructure-side.
