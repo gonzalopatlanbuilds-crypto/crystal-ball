@@ -24,7 +24,10 @@ function mensajeHallazgos(nuevos: number, pendientes: number): string {
 function EnlaceHallazgos({ nuevos, pendientes }: { nuevos: number; pendientes: number }) {
   if (nuevos + pendientes === 0) return null;
   return (
-    <a href={`#${ID_HALLAZGOS_CARGA}`} className="mt-1 block font-semibold text-[#0b5e52] underline">
+    <a
+      href={`#${ID_HALLAZGOS_CARGA}`}
+      className="mt-1 -mb-2 block py-3 font-semibold text-[#0b5e52] underline underline-offset-2"
+    >
       Ver hallazgos
     </a>
   );
