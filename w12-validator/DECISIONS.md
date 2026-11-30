@@ -1736,7 +1736,9 @@ Pushed (`41b395e`..`1fb5175`, five commits) and deployed via Vercel. Re-ran the 
 
 **Honest limit on this specific rerun:** reading the page's interactive elements before clicking (`read_page`) takes a couple of seconds on its own, so this particular click landed slightly later than the very first click of the original repro (which happened immediately after `navigate`, with no intermediate tool call). It confirms the deploy is live and the guard works correctly under a fast real click; it is not as tight a race as the original repro that found the bug. `npm run verificar:deploy -- https://www.packvalidator.online` could not be run from this environment (its outbound network is restricted to package registries and GitHub, not arbitrary sites) - if Gonzalo wants that specific 45-check confirmation logged, he can run it from his own machine.
 
-**Still pending (unchanged from above):** delete the one `interes_distribucion` test row (`PRUEBA Hardening W16`, submitted during Check 1 - the empty-contact rerun above was rejected client-side and created no row) via the SQL Editor; the true signed-out, real-phone run of `/interes`.
+**Resolved:** Gonzalo deleted the one `interes_distribucion` test row (`PRUEBA Hardening W16`) via the SQL Editor, confirmed first with a `select` (exactly one row, matching contact/pieza/name) before the `delete`.
+
+**Still pending:** the true signed-out, real-phone run of `/interes`.
 
 ### What's next
 
