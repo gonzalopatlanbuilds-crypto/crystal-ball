@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   largo,
@@ -24,6 +24,22 @@ export default function FormularioInteres({ pieza }: { pieza: Pieza }) {
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [largoRespuesta, setLargoRespuesta] = useState(0);
+  // Hardening Semana 16 (hallazgo reproducido en producción): si alguien
+  // da Enviar antes de que React termine de hidratar, onSubmit todavía no
+  // está conectado y el navegador manda el <form> nativo (sin method
+  // explícito = GET) a esta misma URL, con los campos vacíos como query
+  // params ("?contacto=&nombre=...") y sin mostrar ningún error. El botón
+  // nace deshabilitado y solo se habilita cuando el componente ya montó:
+  // esto también bloquea el envío implícito al dar Enter en un campo, no
+  // solo el clic.
+  const [montado, setMontado] = useState(false);
+  useEffect(() => {
+    // Caso documentado de la propia guía de React para evitar diferencias
+    // de hidratación (servidor vs. cliente): no hay forma de derivarlo
+    // durante el render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMontado(true);
+  }, []);
 
   async function enviar(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -104,7 +120,7 @@ export default function FormularioInteres({ pieza }: { pieza: Pieza }) {
 
       {errorEnvio && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{errorEnvio}</p>}
 
-      <button type="submit" disabled={enviando}
+      <button type="submit" disabled={enviando || !montado}
         className="w-full rounded-lg bg-[#0b5e52] px-4 py-3 text-base font-semibold text-white hover:bg-[#094c43] disabled:opacity-50">
         {enviando ? "Enviando…" : "Enviar"}
       </button>
